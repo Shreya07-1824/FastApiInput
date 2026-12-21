@@ -1,0 +1,106 @@
+from fastapi import FastAPI,HTTPException
+import mysql.connector
+from pydantic import BaseModel# it validates the data 
+
+
+
+
+
+app=FastAPI()#it is object on class fastApi it is imp
+
+class Students(BaseModel):
+    
+        name:str
+        email:str
+        course:str
+    
+
+@app.get("/")# it is the default route 
+def home():
+    return {"message":"welcome to FastAPI"}
+
+@app.get("/health") 
+def health():
+#checks the databse conectivity working or not
+    try:
+        connection=get_db_connection()
+        if connection.is_connected():
+            connection.close()
+
+            return {
+                "status":"sucess",
+                "message":"MySql connected successfully"
+            }
+    except mysql.connector.Error as error:
+        return{
+            "status":"Error",
+            "message":str(error)
+        }
+
+    
+
+
+def get_db_connection():
+    connection=mysql.connector.connect(
+    host="localhost",
+    user="root",
+    password="@Root123",
+    database="FastAPI"    
+    )
+
+    return connection
+
+
+@app.post("/students",status_code=201)
+def create_student(student:Students):
+    connection=get_db_connection()
+    cursor=connection.cursor()
+
+    query = """
+        INSERT INTO students (name, email, course)
+        VALUES (%s, %s, %s)
+    """
+
+    values = (
+        student.name,
+        student.email,
+        student.course
+    )
+
+    cursor.execute(query,values)
+
+    connection.commit()
+
+    student_id=cursor.lastrowid
+
+    cursor.close()
+    connection.close()
+
+    return{
+         "message":"Student created sucessfully ",
+         "student_id":student_id
+    }
+
+@app.get("/students")
+def get_students():
+    connection=get_db_connection()
+    cursor=connection.cursor(dictionary=True)
+
+    query="select * from students"
+
+    cursor.execute(query)
+
+    students=cursor.fetchall()
+    cursor.close()
+    connection.close()
+
+    return{
+        "students":students
+    }
+
+
+     
+
+
+
+
