@@ -157,9 +157,8 @@ def update_students(student_id:int,student:Students):
         "message": "Student updated successfully"
     }
 
-# making this class so that we can update any field instead of all fields
 
-# class StudentUpdate(BaseModel)
+     
 
 # for deleting record
 @app.delete("/students/{student_id}")
@@ -186,6 +185,66 @@ def delete_students(student_id:int):
     return {
         "message":"student deleted successfully"
     }
+
+# making this class so that we can update any field instead of all fields
+
+class StudentUpdate(BaseModel):
+    name: str | None = None
+    email: str | None = None
+    course: str | None = None
+
+
+@app.patch("/students/{student_id}")
+def patch_update(student_id:int,student:StudentUpdate):
+    connection=get_db_connection()
+    cursor=connection.cursor()
+
+    cursor.execute("select * from students where id=%s",(student_id,))
+
+    existing_student = cursor.fetchone()
+
+    if existing_student is None:
+        cursor.close()
+        connection.close()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Student not found"
+        )
+
+    # Update name if provided
+    if student.name is not None:
+        cursor.execute(
+            "UPDATE students SET name = %s WHERE id = %s",
+            (student.name, student_id)
+        )
+
+    # Update email if provided
+    if student.email is not None:
+        cursor.execute(
+            "UPDATE students SET email = %s WHERE id = %s",
+            (student.email, student_id)
+        )
+
+    # Update course if provided
+    if student.course is not None:
+        cursor.execute(
+            "UPDATE students SET course = %s WHERE id = %s",
+            (student.course, student_id)
+        )
+
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "message": "Student details updated successfully"
+    }
+
+
+
+
 
 
      
